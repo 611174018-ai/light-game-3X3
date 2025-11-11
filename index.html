@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>全開燈遊戲 - 3×3 面狀版</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 60px); gap: 10px; justify-content: center; margin-bottom: 20px; }
+    .bulb {
+      width: 60px; height: 60px;
+      border-radius: 50%; background-color: gray;
+      transition: background-color 0.3s;
+      cursor: pointer;
+    }
+    .bulb.on { background-color: gold; }
+    button { margin: 5px; padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h1>🔆 全開燈遊戲 - 3×3 面狀版</h1>
+  <div class="grid" id="grid"></div>
+  <button onclick="resetBulbs()">🔄 重設</button>
+  <button onclick="randomizeBulbs()">🎲 隨機狀態</button>
+  <button onclick="getSolution()">💡 提示解法</button>
+  <p id="status"></p>
+
+  <script>
+    const size = 3;
+    const total = size * size;
+    let bulbs = Array(total).fill(0);
+
+    function render() {
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
+      bulbs.forEach((state, i) => {
+        const bulb = document.createElement("div");
+        bulb.className = "bulb" + (state ? " on" : "");
+        bulb.onclick = () => toggle(i);
+        grid.appendChild(bulb);
+      });
+
+      document.getElementById("status").textContent =
+        bulbs.every(b => b === 1) ? "🎉 全部亮了！" : "💡 還沒全部亮";
+    }
+
+    function toggle(index) {
+      const x = index % size;
+      const y = Math.floor(index / size);
+      const neighbors = [
+        [x, y],
+        [x - 1, y],
+        [x + 1, y],
+        [x, y - 1],
+        [x, y + 1]
+      ];
+
+      neighbors.forEach(([nx, ny]) => {
+        if (nx >= 0 && nx < size && ny >= 0 && ny < size) {
+          const ni = ny * size + nx;
+          bulbs[ni] = 1 - bulbs[ni];
+        }
+      });
+
+      render();
+    }
+
+    function resetBulbs() {
+      bulbs = Array(total).fill(0);
+      render();
+    }
+
+    function randomizeBulbs() {
+      bulbs = bulbs.map(() => Math.round(Math.random()));
+      render();
+    }
+
+    function getSolution() {
+      let best = null;
+
+      for (let mask = 0; mask < (1 << total); mask++) {
+        let testBulbs = [...bulbs];
+        let steps = [];
+
+        for (let i = 0; i < total; i++) {
+          if ((mask >> i) & 1) {
+            steps.push(i + 1);
+            const x = i % size;
+            const y = Math.floor(i / size);
+            const neighbors = [
+              [x, y],
+              [x - 1, y],
+              [x + 1, y],
+              [x, y - 1],
+              [x, y + 1]
+            ];
+            neighbors.forEach(([nx, ny]) => {
+              if (nx >= 0 && nx < size && ny >= 0 && ny < size) {
+                const ni = ny * size + nx;
+                testBulbs[ni] = 1 - testBulbs[ni];
+              }
+            });
+          }
+        }
+
+        if (testBulbs.every(b => b === 1)) {
+          if (!best || steps.length < best.length) {
+            best = steps;
+          }
+        }
+      }
+
+      const status = document.getElementById("status");
+      if (best) {
+        status.textContent = "✅ 建議開燈泡順序（編號1~9）：" + best.join(", ");
+      } else {
+        status.textContent = "❌ 此狀態無解";
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
